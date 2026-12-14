@@ -1,26 +1,15 @@
 ﻿namespace PulSAR.Core;
 
 using System;
-using System.Reflection.Emit;
-using System.Text;
-using System.Numerics.Tensors;
-using System.Runtime.InteropServices;
-using System.Diagnostics;
-using Microsoft.ML.Data;
 using Microsoft.ML.OnnxRuntime;
-using Microsoft.ML.OnnxRuntime.Tensors;
 using Microsoft.ML.Tokenizers;
-using PulSAR.Core;
 using PulSAR.Core.Extensions;
-using System.Net;
+
 
 public class Classifier
 {
-
-    public static string[] id2label = { "O", "B-MISC", "I-MISC", "B-PER", "I-PER", "B-ORG", "I-ORG", "B-LOC", "I-LOC" };
-    public const int numLabels = 9;
     public static int internalDebug  = 0;
-    public static string ybot = "My ybot library is functioning";
+
     private static string model_path = "/Users/mattwood/repos/git/ybotspawn/PulSAR/PulSAR.models/";
     public Classifier ()
     {
@@ -52,7 +41,7 @@ public class Classifier
         // Clean our text up:
         // [Issue] - Make this its own method
         string clean = text.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
-        dObject.CleanText = clean;
+        // dObject.CleanText = clean;
         // Take our text and tokenize and encode them --- Encoding returns both the token and its text value.  It doesn't include the CLS/SEP which we need to add later
         IReadOnlyList<EncodedToken> tokens = tokenizer.EncodeToTokens(clean, out var normalized);
 
@@ -62,21 +51,20 @@ public class Classifier
         long[] attentionMask = new long[actualTokenCount];
         long[] tokenTypeIds  = new long[actualTokenCount];          // all 0 = one sentence
 
-        dObject.TokenCount = actualTokenCount;
+        // dObject.TokenCount = actualTokenCount;
         
-
         // Map our tokens to the actual inputIDs from vocab - this lets us identify our targets for redaction later
         inputIds[0] = tokenizer.ClassificationTokenId;          // [CLS], id 101
         for (int i = 0; i < tokens.Count; i++)
-            inputIds[i + 1] = tokens[i].Id;
+            inputIds[i + 1] = tokens[i].Id; // inputIds is assigned the correct token id.  Later inputIds is used to create a tensor
         inputIds[actualTokenCount - 1] = tokenizer.SeparatorTokenId;           // [SEP], id 102
 
         // For each token in tokens assign an attentionMask of 1 (Real token) or 0 if its just padding
         for (int i = 0; i < actualTokenCount; i++)
             attentionMask[i] = 1;                    // 1 = real token, 0 = padding
 
-        dObject.InputIDs = inputIds;
-        dObject.AttentionMask = attentionMask;
+        // dObject.InputIDs = inputIds;
+        // dObject.AttentionMask = attentionMask;
         
         // Tensor 
         // build the shape of the tensor in this case 1 x tokenCount aka 'actualTokenCount'
@@ -94,10 +82,10 @@ public class Classifier
             ["token_type_ids"] = typeValue,
         };
         
-        dObject.TensorValueInputs = inputs;
+        // dObject.TensorValueInputs = inputs;
 
         // Build the inference session
-        using var session    = new InferenceSession($"{model_path}model.onnx");  // create once and reuse in real code
+        using var session = new InferenceSession($"{model_path}model.onnx");  // create once and reuse in real code
         
         // Basic empty run options - why just because we might do stuff with it later
         using var runOptions = new RunOptions();
@@ -108,18 +96,15 @@ public class Classifier
         // Logits show the scoring before we characterize them as an actual percentage
         ReadOnlySpan<float> logits = results[0].GetTensorDataAsSpan<float>();
 
-        DebugPrint("Logits");
-        foreach (var item in logits)
-        {
-            DebugPrint($"\t{item.ToString()}");
-        }
+        // DebugPrint("Logits");
+        // foreach (var item in logits)
+        // {
+        //     DebugPrint($"\t{item.ToString()}");
+        // }
 
-        List<Word> words = GetWords(actualTokenCount, logits, tokens);
         List<Word> extensionWords = tokenizer.GetWords(actualTokenCount, logits, tokens);
-
         List<Name> names = PopulateNames(extensionWords);
 
-        System.Console.WriteLine(names.Count);
         foreach (var n in names)
         {
             string fullName = "";
@@ -171,21 +156,6 @@ public class Classifier
             }
         }
         return documentOrderedNames;
-    }
-
-    private static void GetSoftMaxValues(ReadOnlySpan<float> row, int numLabels)
-    {
-        Span<float> softMaxRow = new Span<float>(row.ToArray()); //make this 9 as the number of labels
-        System.Numerics.Tensors.TensorPrimitives.SoftMax(row, softMaxRow);
-
-        int best = 0;
-        for (int k = 1; k < numLabels; k++)
-            if (softMaxRow[k] > softMaxRow[best]) best = k;
-
-        System.Console.WriteLine($"Label: {best} Confidence: {softMaxRow[best]}");
-        // numLabels where labels is 9 labels, --- From id2Label array
-        // best = the best label that applies; 
-        // B-PER is Label 3
     }
 
     private static void PrintDebugInfo(DebugObject dObject) // [Issue] add DI to various functions like this, even though its just a helper function right now
