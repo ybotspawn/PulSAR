@@ -1,9 +1,10 @@
 namespace PulSAR.Core;
 
-public enum DebugId
+public enum TextOutputId
 {
     INFO,
     VERBOSE,
     WARNING,
-    ERROR
+    ERROR,
+    NORMAL
 }

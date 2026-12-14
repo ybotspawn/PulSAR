@@ -4,31 +4,32 @@ using System;
 
 public static class ConsoleExtensions
 {
-    public static DebugId controlDebugId = DebugId.INFO;
+    public static TextOutputId controlDebugId = TextOutputId.INFO;
 
     extension(Console)
     {
-        public static void WriteDebugLine(String text, DebugId debugId = DebugId.INFO)
+        public static void WriteOutput(String text, TextOutputId debugId = TextOutputId.NORMAL)
         {
             switch (debugId)
             {
-                case DebugId.INFO:
-                    if (controlDebugId == DebugId.INFO)
+                case TextOutputId.INFO:
+                    if (controlDebugId == TextOutputId.INFO)
                         System.Console.WriteLine($"[INFO] {text}");
                     break;
-                case DebugId.WARNING:
-                    if (controlDebugId == DebugId.WARNING)
+                case TextOutputId.WARNING:
+                    if (controlDebugId == TextOutputId.WARNING)
                         System.Console.WriteLine($"[WARN] {text}");
                     break;
-                case DebugId.ERROR:
-                    if (controlDebugId == DebugId.ERROR)
+                case TextOutputId.ERROR:
+                    if (controlDebugId == TextOutputId.ERROR)
                         System.Console.WriteLine($"[ERROR] {text}");
                     break;
-                case DebugId.VERBOSE:
-                    if (controlDebugId == DebugId.VERBOSE)
+                case TextOutputId.VERBOSE:
+                    if (controlDebugId == TextOutputId.VERBOSE)
                         System.Console.WriteLine($"[VERBOSE] {text}");
                     break;
                 default:
+                    System.Console.WriteLine($"{text}");
                     break;
             }
         }

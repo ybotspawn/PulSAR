@@ -12,40 +12,39 @@ public class Classifier
     private string replacedText =  "";
     private List<Name> names = new List<Name>();
 
-    public Classifier (String modelPath = "/Users/mattwood/repos/git/ybotspawn/PulSAR/PulSAR.models/", DebugId debugId = DebugId.VERBOSE)
+    public Classifier (String modelPath = "/Users/mattwood/repos/git/ybotspawn/PulSAR/PulSAR.models/", TextOutputId controlOutputId = TextOutputId.NORMAL)
     {
-        ConsoleExtensions.controlDebugId = DebugId.ERROR;
+        ConsoleExtensions.controlDebugId = controlOutputId;
         model_path = modelPath;
     }
 
-    public void SetDebugMode(DebugId debugId)
+    public void SetDebugMode(TextOutputId controlOutputId)
     {
-        ConsoleExtensions.controlDebugId = debugId;
+        ConsoleExtensions.controlDebugId = controlOutputId;
     }
 
     public void ReplaceText()
     {
-        System.Console.WriteDebugLine($"Replace Text Called: {clean}", DebugId.VERBOSE);
+        System.Console.WriteOutput($"Replace Text Called: {clean}", TextOutputId.VERBOSE);
 
         replacedText = clean;
         foreach ( var n in names )
         {
             int length = n.EndIndex.Value - n.StartIndex.Value;
             replacedText = replacedText.Remove(n.StartIndex.Value, length).Insert(n.StartIndex.Value, new string('*', length));
-            System.Console.WriteDebugLine($"Iterating a replacement text operation {replacedText}", DebugId.VERBOSE);
+            System.Console.WriteOutput($"Iterating a replacement text operation {replacedText}", TextOutputId.VERBOSE);
         }
-        System.Console.WriteDebugLine($"Completed full iteration of named replacements operation {replacedText}", DebugId.VERBOSE);
+        System.Console.WriteOutput($"Completed full iteration of named replacements operation:\n\t Original Text: {clean}\n\t Replaced Text: {replacedText}");
     }
 
     public void ClassifyText(String text)
     {
-        System.Console.WriteDebugLine($"Classifier initialized with text: {clean}", DebugId.INFO);
+        System.Console.WriteOutput($"Classifier initialized with text: {clean}", TextOutputId.INFO);
         clean = text.CleanText();
         names = ExecuteInferenceSession(clean);
-        // EnumerateNames(names, clean);
         foreach (var n in names)
         {
-            System.Console.WriteDebugLine($"Full proper name: {n.ProperNameString()} --- Start: {n.StartIndex} -> {n.EndIndex}", DebugId.INFO);
+            System.Console.WriteOutput($"Full proper name: {n.ProperNameString()} --- Start: {n.StartIndex} -> {n.EndIndex}", TextOutputId.INFO);
         }
     }
 
@@ -111,12 +110,12 @@ public class Classifier
     private static List<Name> PopulateNames(List<Word> words)
     {
         List<Name> documentOrderedNames = new List<Name>();
-        System.Console.WriteDebugLine("Words", DebugId.VERBOSE);
+        System.Console.WriteOutput("Words", TextOutputId.VERBOSE);
         foreach (var w in words)
         {
             if (w.bestLabel.label == LabelId.BPER)
             {
-                System.Console.WriteDebugLine($"\t{w.wordBuilder.ToString()} --- {(LabelId)w.bestLabel.label} --- {w.bestLabel.probability} --- Start: {w.startIndex} -> {w.endIndex}", DebugId.VERBOSE);
+                System.Console.WriteOutput($"\t{w.wordBuilder.ToString()} --- {(LabelId)w.bestLabel.label} --- {w.bestLabel.probability} --- Start: {w.startIndex} -> {w.endIndex}", TextOutputId.VERBOSE);
                 documentOrderedNames.Add(new Name()
                 {
                     properNames = new List<Word>(){ w }
@@ -124,7 +123,7 @@ public class Classifier
             }
             else if (w.bestLabel.label == LabelId.IPER)
             {
-                System.Console.WriteDebugLine($"\t{w.wordBuilder.ToString()} --- {(LabelId)w.bestLabel.label} --- {w.bestLabel.probability} --- Start: {w.startIndex} -> {w.endIndex}", DebugId.VERBOSE);
+                System.Console.WriteOutput($"\t{w.wordBuilder.ToString()} --- {(LabelId)w.bestLabel.label} --- {w.bestLabel.probability} --- Start: {w.startIndex} -> {w.endIndex}", TextOutputId.VERBOSE);
                 documentOrderedNames.Last()?.properNames.Add(w);
             }
         }
