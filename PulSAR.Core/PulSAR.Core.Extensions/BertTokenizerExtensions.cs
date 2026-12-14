@@ -8,7 +8,7 @@ using PulSAR.Core;
 public static class BertTokenizerExtensions
 {
     const int numLabels = 9;
-    static string[] id2label = { "O", "B-MISC", "I-MISC", "B-PER", "I-PER", "B-ORG", "I-ORG", "B-LOC", "I-LOC" };
+    // static string[] id2label = { "O", "B-MISC", "I-MISC", "B-PER", "I-PER", "B-ORG", "I-ORG", "B-LOC", "I-LOC" };
     public static List<Word> GetWords(this BertTokenizer tokenizer, int actualTokenCount, ReadOnlySpan<float> logits, IReadOnlyList<EncodedToken> tokens)
     {
         List<Word> words = new List<Word>();
@@ -26,10 +26,7 @@ public static class BertTokenizerExtensions
             }
 
             EncodedToken tok = tokens[t - 1];        // shift back past [CLS]
-
-            LabelId testLabel = (LabelId)best;
             
-
             if (!tok.Value.StartsWith("##"))
             {
                 words.Add(new Word()
